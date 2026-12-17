@@ -97,7 +97,7 @@ table.sum{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;
 .form td{text-align:right}.form td:first-child{text-align:center}.form td:nth-child(2){text-align:left}
 .form .g{border-left:2px solid #000}
 .form td.v{font-weight:800;background:#fff0c2}
-.form .foot{display:flex;justify-content:flex-end;margin-top:14px;font-size:13px}
+.form .foot{display:flex;justify-content:space-between;margin-top:14px;font-size:13px}
 @media(max-width:860px){.cols{grid-template-columns:1fr}}
 @media(max-width:560px){table.sum{min-width:0}.sum th,.sum td{padding:9px 2px;font-size:13px}.sum thead th{font-size:12px}.tm{display:none}.wrap{padding:0 12px}.card{padding:14px 12px}.seg button{padding:6px 8px}.st .top{gap:6px}.st .no{width:20px}.more{padding-left:26px}
  #sync{order:5;margin:0}#me{margin-left:auto}.days button{flex-basis:72px}}
@@ -271,7 +271,7 @@ function vSum(){
   const tot=[0,0,0,0,0,0];let nDone=0;
   const body=bans().map(b=>{
     const rs=st.recs.filter(r=>r[0]===day&&r[1]===b),dn=doneOf(day,b);if(dn)nDone++;
-    const v=[cls(b).length].concat(KINDS.map(k=>rs.filter(r=>r[3]===k&&r[4]!=='출석인정').length),rs.filter(r=>r[4]==='출석인정').length);
+    const v=[cls(b).length].concat(KINDS.map(k=>rs.filter(r=>r[3]===k).length),rs.filter(r=>r[4]==='출석인정').length);
     v.forEach((x,i)=>tot[i]+=x);
     return `<tr data-ban="${b}"><th><button class="link" data-k="s${b}">${b}반</button></th>`+v.map((x,i)=>`<td class="${i?(x?'n':'z'):''}"${i&&i<5&&x?` style="color:var(--r${KINDS[i-1]})"`:''}>${x}</td>`).join('')
       +`<td>${dn?`<span class="ok">✓ 완료 <span class="tm">${esc(dn[3].slice(5).replace('-','.'))}</span></span>`:'<span class="no">입력 전</span>'}</td></tr>`}).join('');
@@ -279,7 +279,7 @@ function vSum(){
   const list=bans().filter(b=>day_.some(r=>r[1]===b)).map(b=>`<dt>${b}반</dt><dd>`+cls(b).map(s=>{const r=rec(day,b,s[1]);
     return r?`<div class="item"><b>${s[1]}번 ${esc(s[2])}</b>${lab(r)}${r[5]?`<span>${esc(r[5])}</span>`:''}<small>${esc(r[6])} ${esc(r[7].slice(5).replace('-','.'))}</small></div>`:''}).join('')+'</dd>').join('');
   return `<section class="card"><div class="bar"><h2 style="margin:0">${md(day)}(${wd(day)}) 학년 현황</h2><span class="muted">${bans().length}개 반 중 ${nDone}개 반 입력 완료</span></div>
-  <div class="scroll"><table class="sum"><thead><tr><th>학급</th><th>재적</th>${KINDS.map(k=>`<th>${k}</th>`).join('')}<th>출석인정</th><th>입력 상태</th></tr></thead>
+  <div class="scroll"><table class="sum"><thead><tr><th>학급</th><th>재적</th>${KINDS.map(k=>`<th>${k}</th>`).join('')}<th>이 중<br>출석인정</th><th>입력 상태</th></tr></thead>
   <tbody>${body}</tbody><tfoot><tr><th>계</th>${tot.map(x=>`<td>${x}</td>`).join('')}<td></td></tr></tfoot></table></div></section>
   <section class="card"><h2>학생별 내역</h2>${list?`<dl class="list">${list}</dl>`:'<p class="muted">입력된 출결 사항이 없습니다.</p>'}</section>`;
 }
@@ -296,7 +296,7 @@ function vIn(){
    <div class="bar" style="margin:0">${dn?`<span class="ok">✓ ${esc(dn[2])} 입력 완료 ${esc(dn[3].slice(5).replace('-','.'))}</span><button class="btn alt" data-k="done" data-done="0">완료 취소</button>`
      :`<button class="btn" data-k="done" data-done="1">${n?`출결 ${n}명 입력 완료`:'전원 출석으로 입력 완료'}</button>`}</div></div>
    <div class="cols"><div>${ss.slice(0,h).map(row).join('')}</div><div>${ss.slice(h).map(row).join('')}</div></div>
-   <p class="hint">누르는 즉시 저장됩니다. 출석인정은 학년 현황에만 나오고 출결통계 횟수에는 넣지 않습니다.</p></section>`;
+   <p class="hint">누르는 즉시 저장됩니다. 출석인정도 출결통계의 '출석인정' 칸과 총계에 함께 집계됩니다.</p></section>`;
 }
 
 function vStat(){
@@ -307,14 +307,14 @@ function vStat(){
 function form(b){
   const old=sFrom===base.from&&!base.days.includes(sFrom),nd=(old?base.baseDays:0)+base.days.filter(d=>d>=sFrom&&d<=sTo).length;
   const rows=cls(b).map(s=>{
-    const v=old?s[3].slice():Array(12).fill(0);
-    st.recs.forEach(r=>{if(r[1]===b&&r[2]===s[1]&&r[0]>=sFrom&&r[0]<=sTo&&base.days.includes(r[0])){const i=REASONS.indexOf(r[4]);if(i<3)v[KINDS.indexOf(r[3])*3+i]++}});
-    const t=[0,3,6,9].map(i=>v[i]+v[i+1]+v[i+2]);
-    return `<tr><td>${s[1]}</td><td>${esc(s[2])}</td><td>${nd}</td>`+v.map((x,i)=>`<td class="${i%3?'':'g '}${x?'v':''}">${x}</td>`).join('')+t.map((x,i)=>`<td class="${i?'':'g '}${x?'v':''}">${x}</td>`).join('')+'</tr>'}).join('');
+    const v=Array(16).fill(0);if(old)s[3].forEach((x,i)=>v[(i/3|0)*4+i%3]=x);
+    st.recs.forEach(r=>{if(r[1]===b&&r[2]===s[1]&&r[0]>=sFrom&&r[0]<=sTo&&base.days.includes(r[0])){v[KINDS.indexOf(r[3])*4+REASONS.indexOf(r[4])]++}});
+    const t=[0,4,8,12].map(i=>v[i]+v[i+1]+v[i+2]+v[i+3]);
+    return `<tr><td>${s[1]}</td><td>${esc(s[2])}</td><td>${nd}</td>`+v.map((x,i)=>`<td class="${i%4?'':'g '}${x?'v':''}">${x}</td>`).join('')+t.map((x,i)=>`<td class="${i?'':'g '}${x?'v':''}">${x}</td>`).join('')+'</tr>'}).join('');
   return `<div class="form"><div class="d">${dot(today)}</div><h3>학급별출결현황</h3><div class="meta"><span>${base.grade}학년 ${b}반</span><span>기간 : ${dot(sFrom)} - ${dot(sTo)}</span></div>
-  <table><colgroup><col style="width:4.3%"><col style="width:10%"><col style="width:5.5%">${'<col style="width:5.2%">'.repeat(12)}${'<col>'.repeat(4)}</colgroup>
-  <thead><tr><th rowspan="2">번호</th><th rowspan="2">성명</th><th rowspan="2">수업<br>일수</th>${KINDS.map(k=>`<th colspan="3" class="g">${k}</th>`).join('')}${KINDS.map((k,i)=>`<th rowspan="2"${i?'':' class="g"'}>${k}<br>총계</th>`).join('')}</tr>
-  <tr>${KINDS.map(()=>'<th class="g">질병</th><th>미<br>인<br>정</th><th>기타</th>').join('')}</tr></thead><tbody>${rows}</tbody></table><div class="foot">${esc(base.school)}</div></div>`;
+  <table><colgroup><col style="width:4.2%"><col style="width:8.8%"><col style="width:5%">${'<col style="width:4.1%">'.repeat(16)}${'<col>'.repeat(4)}</colgroup>
+  <thead><tr><th rowspan="2">번호</th><th rowspan="2">성명</th><th rowspan="2">수업<br>일수</th>${KINDS.map(k=>`<th colspan="4" class="g">${k}</th>`).join('')}${KINDS.map((k,i)=>`<th rowspan="2"${i?'':' class="g"'}>${k}<br>총계</th>`).join('')}</tr>
+  <tr>${KINDS.map(()=>'<th class="g">질병</th><th>미<br>인<br>정</th><th>기타</th><th>출석<br>인정</th>').join('')}</tr></thead><tbody>${rows}</tbody></table><div class="foot"><span>※ 총계는 출석인정을 포함한 횟수입니다.</span>${esc(base.school)}</div></div>`;
 }
 
 /* --- 누르기 --- */
